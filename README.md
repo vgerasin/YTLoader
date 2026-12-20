@@ -2,6 +2,14 @@
 
 <h1 align="center">YTLoader</h1>
 
+## Windows 10 и 11 · x64
+
+[Скачать YTLoader для Windows](https://github.com/vgerasin/YTLoader/raw/refs/heads/main/downloads/YTLoader-Windows-x64.exe) · [Инструкция и исходники](windows/README.md) · [SHA-256](downloads/Windows-SHA256SUMS)
+
+Первая Windows-версия поддерживает очередь видео, выбор качества до 2160p и загрузку с cookies браузера. Снижение разрешения требует подтверждения. Запустите EXE и вставьте ссылки. При первой загрузке потребуется интернет для установки компонентов. EXE без цифровой подписи.
+
+## macOS · Apple Silicon и Intel
+
 <p align="center">Менеджер загрузок для macOS поверх <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>:<br>
 вставил ссылки — получил видео или MP3. YouTube, VK, Rutube, Vimeo и другие сайты. Без браузера и терминала.</p>
 
