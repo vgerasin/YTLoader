@@ -1,0 +1,40 @@
+name: Windows x64
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test quality selection and 4K merge
+        env:
+          YTL_SMOKE: "1"
+          PYTHONUTF8: "1"
+        run: python -m unittest -v
+      - name: Install build tools
+        run: python -m pip install pyinstaller==6.16.0 pillow==11.3.0
+      - name: Build
+        run: python -m PyInstaller --clean --onefile --windowed --name YTLoader --icon ../docs/icon.png main.py
+      - name: Test application startup
+        run: |
+          $app = Start-Process ./dist/YTLoader.exe -ArgumentList '--smoke' -PassThru
+          if (!$app.WaitForExit(60000)) { $app.Kill(); throw "Startup timed out" }
+          if ($app.ExitCode -ne 0) { throw "Startup failed" }
+          (Get-FileHash ./dist/YTLoader.exe).Hash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YTLoader-Windows-x64
+          path: windows/dist/YTLoader.exe
+          if-no-files-found: error
