@@ -16,7 +16,7 @@ final class ArgsTests: XCTestCase {
         XCTAssertEqual(ArgsBuilder.formatSelector(quality: "1080p", codec: "any", audioOnly: false, canMerge: true),
                        "bv*[height<=?1080]+ba/b[height<=?1080]/b")
         XCTAssertEqual(ArgsBuilder.formatSelector(quality: "best", codec: "any", audioOnly: false, canMerge: true),
-                       "bv*+ba/b/b")
+                       "bv*[height<=?2160]+ba/b[height<=?2160]/b")
         XCTAssertEqual(ArgsBuilder.formatSelector(quality: "720p", codec: "any", audioOnly: true, canMerge: true),
                        "bestaudio/best")
         XCTAssertEqual(ArgsBuilder.formatSelector(quality: "720p", codec: "any", audioOnly: false, canMerge: false),
@@ -25,6 +25,15 @@ final class ArgsTests: XCTestCase {
             .contains("vcodec^=avc1"))
         XCTAssertTrue(ArgsBuilder.formatSelector(quality: "1080p", codec: "av1", audioOnly: false, canMerge: true)
             .contains("vcodec^=av01"))
+    }
+
+    func testMaximumResolutionPrecedesH264Preference() {
+        let best = ArgsBuilder.formatSelector(quality: "best", codec: "h264", audioOnly: false,
+                                              canMerge: true, avoidHLS: true)
+        XCTAssertTrue(best.hasPrefix("bv*[height<=?2160]+ba/"), best)
+        let high = ArgsBuilder.formatSelector(quality: "1440p", codec: "h264", audioOnly: false,
+                                              canMerge: true, avoidHLS: true)
+        XCTAssertTrue(high.hasPrefix("bv*[height<=?1440]+ba/"), high)
     }
 
     func testSectionArg() {

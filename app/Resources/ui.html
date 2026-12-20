@@ -148,7 +148,7 @@
   .tabsrow{padding:12px 16px 0;flex-shrink:0}
   .list{flex:1;overflow-y:auto;padding:12px 16px 18px;display:flex;flex-direction:column;gap:10px}
 
-  .card{display:flex;gap:13px;padding:12px;border-radius:18px;background:var(--surface);
+  .card{display:flex;flex-shrink:0;gap:13px;padding:12px;border-radius:18px;background:var(--surface);
         border:1px solid var(--surfaceBorder);box-shadow:0 2px 10px -6px rgba(20,22,40,.28);
         position:relative;overflow:hidden}
   .card.fresh{animation:pop .2s ease}
@@ -259,6 +259,8 @@
   .phase.audio{background:var(--audio)}
   .phase.merge{background:var(--neutral)}
   .actions{display:flex;flex-direction:column;gap:6px;flex-shrink:0;align-items:stretch;justify-content:center}
+  .card.history-card .actions{flex-direction:row;align-items:center}
+  .card.history-card .actions .btn{white-space:nowrap}
   .empty{padding:52px 0;text-align:center;font-size:13.5px;color:var(--faint);line-height:1.8}
   /* пустая очередь — сразу зона перетаскивания, а не просто текст */
   .dropzone{margin:6px 2px;padding:40px 20px;border-radius:18px;text-align:center;
@@ -1393,7 +1395,7 @@ function updateQueueCard(c, it) {
   else if (st === "error") {
     // для ошибок, которые лечатся входом в аккаунт, сразу ведём в настройки cookies
     const fixWithCookies = ["bot", "age", "private", "cookies"].includes(it.errorKind);
-    html = b("primary", "resume", t("Повторить")) + (fixWithCookies ? b("", "cookies", t("Настроить cookies")) : "")
+    html = (it.errorKind === "quality" ? b("solid", "recheckQuality", "Проверить 4K ещё раз") : "") + b("primary", it.errorKind === "quality" ? "acceptQuality" : "resume", it.errorKind === "quality" ? t("Скачать") + " " + esc(it.quality) : t("Повторить")) + (fixWithCookies ? b("", "cookies", t("Настроить cookies")) : "")
          + b("", "cancel", t("Убрать"));
   }
   updateActions(c, st + "|" + LANG + "|" + (it.errorKind || ""), html);
@@ -1420,6 +1422,7 @@ function updateDeferredCard(c, it) {
 }
 
 function updateHistoryCard(c, it) {
+  setCls(c.root, "history-card", true);
   updateThumb(c, it);
   setText(c.ttl, it.title);
   updatePills(c, it);
@@ -1788,6 +1791,8 @@ $("#list").addEventListener("click", async e => {
   if (!b) return;
   const act = b.dataset.act, id = b.dataset.id;
   if (act === "pause") api("/api/pause", {id});
+  else if (act === "recheckQuality") api("/api/recheckQuality", {id});
+  else if (act === "acceptQuality") api("/api/acceptQuality", {id});
   else if (act === "resume") api("/api/resume", {id});
   else if (act === "cancel") api("/api/cancel", {id});
   else if (act === "cookies") openSettings("load");
@@ -1944,6 +1949,11 @@ function sheetHtml(s) {
       ${pair(field("ddDefQ", "Качество"), field("ddConc", "Одновременно"))}
       ${pair(field("ddSpeed", "Лимит скорости"), field("ddOrganize", "Раскладка по папкам"))}
       ${field("ddCookie", "Cookies из браузера — нужны для приватных и возрастных видео")}
+      <div class="group pad" role="note" style="background:var(--warnBg);color:var(--warnText)">
+        <div style="font-size:12px;font-weight:600;margin-bottom:6px">Для cookies браузера нужен полный доступ к диску</div>
+        <div style="font-size:11.5px;line-height:1.5">В macOS откройте «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску», добавьте YTLoader из папки «Программы» и включите доступ. Затем полностью закройте и снова откройте YTLoader.</div>
+        <div style="font-size:11.5px;line-height:1.5;margin-top:6px">Это позволяет приложению читать cookies выбранного браузера и использовать ваш вход на сайт. Для YouTube это может открыть доступ к дорожкам 4K, если они есть у ролика. В браузере нужно войти в YouTube.</div>
+      </div>
       <div class="group pad">
         <div class="glabel">${esc(t("Шаблон имени файла"))}</div>
         <input type="text" id="setTemplate" value="${esc(cur("filenameTemplate"))}" style="width:100%">

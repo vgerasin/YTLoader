@@ -206,6 +206,19 @@ public final class Engine {
             switch path {
             case "/api/add": add(body)
             case "/api/pause": if let id = body["id"] as? String { pause(id) }
+            case "/api/recheckQuality":
+                if let id = body["id"] as? String, let it = item(id), it.errorKind == "quality" {
+                    removeInfo(it)
+                    it.fallback = 0
+                    it.noCookies = false
+                    it.resolved = false
+                    it.error = ""
+                    it.errorKind = ""
+                    it.status = .resolving
+                    dirty = true
+                    scheduleSave()
+                }
+            case "/api/acceptQuality": if let id = body["id"] as? String { resume(id, acceptQuality: true) }
             case "/api/resume": if let id = body["id"] as? String { resume(id) }
             case "/api/cancel": if let id = body["id"] as? String { cancel(id) }
             case "/api/defer": if let id = body["id"] as? String { deferItem(id, mode: body["mode"] as? String ?? "manual") }

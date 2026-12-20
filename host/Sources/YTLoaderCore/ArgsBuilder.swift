@@ -61,10 +61,11 @@ public enum ArgsBuilder {
         + "|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s"
         + "|%(info.vcodec)s|%(info.acodec)s|%(progress.fragment_index)s|%(progress.fragment_count)s"
 
-    /// Высота для выбранного качества. nil — без ограничения.
+    /// Высота для выбранного качества. «Максимум (4K)» ограничен 2160p.
     public static func height(for quality: String) -> Int? {
         switch quality {
-        case "best", "": return nil
+        case "best": return 2160
+        case "": return nil
         default:
             let digits = quality.filter { $0.isNumber }
             return Int(digits)
@@ -89,6 +90,13 @@ public enum ArgsBuilder {
             return avoidHLS ? "b\(cap)\(plain)/b\(cap)/b" : "b\(cap)/b"
         }
         var variants: [String] = []
+        // Для 1440p/«Максимум» разрешение важнее предпочтения кодека: у YouTube
+        // H.264 часто заканчивается на 1080p, тогда как 4K доступно в VP9/AV1.
+        let preferResolution = quality == "best" || (height(for: quality) ?? 0) >= 1440
+        if preferResolution {
+            // HTTPS не должен выигрывать у HLS с большим разрешением.
+            variants.append("bv*\(cap)+ba")
+        }
         switch codec {
         case "h264":
             if avoidHLS { variants.append("bv*[vcodec^=avc1]\(cap)\(plain)+ba[ext=m4a]\(plain)") }
@@ -101,7 +109,8 @@ public enum ArgsBuilder {
             if avoidHLS { variants.append("bv*\(cap)\(plain)+ba\(plain)") }
             variants += ["bv*\(cap)+ba", "b\(cap)", "b"]
         }
-        return variants.joined(separator: "/")
+        var seen = Set<String>()
+        return variants.filter { seen.insert($0).inserted }.joined(separator: "/")
     }
 
     /// Общие для разбора ссылки и для загрузки параметры.
@@ -109,7 +118,7 @@ public enum ArgsBuilder {
         var a = ["--ignore-config", "--no-colors", "--socket-timeout", "30"]
         if Sites.isYouTube(url) {
             // запасной набор клиентов — после того, как обычный получил отказ 403
-            let clients = fallback > 0 ? "tv,android_vr,web_safari" : "default,web_embedded"
+            let clients = fallback == 1 ? "tv,android_vr,web_safari" : "default,web_embedded"
             a += ["--extractor-args", "youtube:player_client=\(clients)"]
         }
         if s.cookieBrowser != "none", !s.cookieBrowser.isEmpty, !noCookies {
@@ -126,7 +135,7 @@ public enum ArgsBuilder {
     public static func resolveArgs(url: String, settings s: Settings, tools: ToolPaths,
                                    audioOnly: Bool, quality: String, noCookies: Bool, fallback: Int = 0) -> [String] {
         var a = common(s, tools: tools, noCookies: noCookies, url: url, fallback: fallback)
-        a += ["-J", "--flat-playlist", "--no-warnings", "--playlist-end", "\(maxPlaylist)"]
+        a += ["-J", "--flat-playlist", "--playlist-end", "\(maxPlaylist)"]
         if !Sites.looksLikeCollection(url) {
             // «watch?v=…&list=…» — это один ролик, а не весь список
             if let c = URLComponents(string: url), c.queryItems?.contains(where: { $0.name == "v" }) == true {

@@ -45,6 +45,7 @@ public final class Item: Codable {
     public var speed: Double = 0
     public var eta: Double = 0
     public var quality: String = "1080p"
+    public var requestedQuality: String = "1080p" // выбор пользователя; quality показывает найденное разрешение
     public var format: String = "mp4"            // mp4 | mp3
     public var streams: [StreamInfo] = []
     public var error: String = ""
@@ -83,7 +84,7 @@ public final class Item: Codable {
 
     enum CodingKeys: String, CodingKey {
         case id, url, title, channel, thumb, duration, status, stage, pct, total, downloaded
-        case quality, format, streams, error, rawError, errorKind, noCookies
+        case quality, requestedQuality, format, streams, error, rawError, errorKind, noCookies
         case groupId, groupTitle, groupTotal, deferMode, deferTime, deferAt, autoDeferred
         case filepath, added, audioOnly, sectionFrom, sectionTo, site, key, isEntry, attempts
         case updateRetried, tempFiles, resolved
@@ -108,6 +109,7 @@ public final class Item: Codable {
         speed = 0
         eta = 0
         quality = get(.quality, "1080p")
+        requestedQuality = get(.requestedQuality, quality) // старые записи очереди
         format = get(.format, "mp4")
         streams = get(.streams, [])
         error = get(.error, "")

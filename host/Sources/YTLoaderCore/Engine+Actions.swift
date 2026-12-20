@@ -56,6 +56,7 @@ extension Engine {
             it.added = base + Double(n) * 0.001
             it.audioOnly = audioOnly
             it.quality = audioOnly ? "audio" : quality
+            it.requestedQuality = it.quality
             it.format = audioOnly ? "mp3" : "mp4"
             it.deferMode = deferMode
             it.deferTime = deferMode == "time" ? deferTime : ""
@@ -121,11 +122,14 @@ extension Engine {
         scheduleSave()
     }
 
-    func resume(_ id: String) {
+    func resume(_ id: String, acceptQuality: Bool = false) {
         guard let it = item(id) else { return }
+        if it.errorKind == "quality" && !acceptQuality { return }
+        if acceptQuality { it.requestedQuality = it.quality }
         switch it.status {
         case .paused, .error, .deferred:
             if it.status == .error {
+                it.noCookies = false
                 it.error = ""
                 it.rawError = ""
                 it.errorKind = ""

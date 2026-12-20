@@ -5,7 +5,7 @@ extension Engine {
 
     func startResolve(_ it: Item) {
         let args = ArgsBuilder.resolveArgs(url: it.url, settings: settings, tools: tools,
-                                           audioOnly: it.audioOnly, quality: it.quality,
+                                           audioOnly: it.audioOnly, quality: it.requestedQuality,
                                            noCookies: it.noCookies, fallback: it.fallback)
         let job = Job(kind: .resolve)
         jobs[it.id] = job
@@ -158,6 +158,19 @@ extension Engine {
         it.resolved = true
         it.error = ""
         it.status = nextStatusAfterResolve(it)
+        if !it.audioOnly, let requested = ArgsBuilder.height(for: it.requestedQuality),
+           height > 0, height < requested {
+            if Sites.isYouTube(it.url), it.fallback == 0 {
+                removeInfo(it)
+                it.fallback = 2
+                it.resolved = false
+                it.status = .resolving
+                return
+            }
+            it.status = .error
+            it.errorKind = "quality"
+            it.error = "Выбрано \(requested)p, но загрузчик нашёл дорожку \(height)p. Скачать в этом качестве? Если на сайте есть более высокое разрешение, отмените загрузку и проверьте настройки доступа."
+        }
     }
 
     /// Размер дорожки не всегда известен заранее. Чтобы участок полосы не схлопнулся
@@ -207,6 +220,7 @@ extension Engine {
             child.groupTitle = title
             child.audioOnly = it.audioOnly
             child.quality = it.quality
+            child.requestedQuality = it.requestedQuality
             child.format = it.format
             child.deferMode = it.deferMode
             child.deferTime = it.deferTime
@@ -241,7 +255,7 @@ extension Engine {
         let printFile = AppPaths.cacheDir.appendingPathComponent("out-\(it.id).txt").path
         try? FileManager.default.removeItem(atPath: printFile)
 
-        let spec = DownloadSpec(url: it.url, audioOnly: it.audioOnly, quality: it.quality,
+        let spec = DownloadSpec(url: it.url, audioOnly: it.audioOnly, quality: it.requestedQuality,
                                 sectionFrom: it.isEntry ? "" : it.sectionFrom,
                                 sectionTo: it.isEntry ? "" : it.sectionTo,
                                 noCookies: it.noCookies, groupTitle: it.groupTitle,
@@ -438,12 +452,8 @@ extension Engine {
         Log.shared.write("fail \(it.url) kind=\(c.kind.rawValue) :: \(c.raw)")
         let text = c.raw.lowercased()
 
-        // Куки не читаются — пробуем без них, один раз.
-        if c.kind == .cookies, settings.cookieBrowser != "none", !it.noCookies {
-            it.noCookies = true
-            requeue(it)
-            return
-        }
+        // Ошибка доступа к выбранному браузеру требует действия пользователя.
+        // Не подменяем авторизованный запрос анонимным и не скрываем причину.
         // «Подтвердите, что вы не робот» (YouTube подозревает автоматический запрос: VPN, общий адрес, частые загрузки).
         // Другой набор клиентов иногда проходит без входа в аккаунт — пробуем один раз, потом просим выбрать браузер с cookies.
         if c.kind == .bot, Sites.isYouTube(it.url), it.fallback == 0 {

@@ -107,7 +107,7 @@ public enum Loc {
         ],
         "err.cookies": [
             "en": "Couldn’t read the browser’s cookies. Give the app Full Disk Access or pick another browser.",
-            "ru": "Не удалось прочитать cookies браузера. Дайте приложению «Полный доступ к диску» или выберите другой браузер.",
+            "ru": "Не удалось прочитать cookies браузера. В macOS откройте «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску» и включите доступ для YTLoader из папки «Программы». Полностью закройте и снова откройте YTLoader, затем повторите загрузку. Доступ позволит использовать вход из выбранного браузера; 4K доступно, если у ролика есть соответствующая дорожка.",
             "de": "Browser-Cookies konnten nicht gelesen werden. Gib der App „Voller Festplattenzugriff“ oder wähle einen anderen Browser.",
             "fr": "Impossible de lire les cookies du navigateur. Accordez l’« Accès complet au disque » ou choisissez un autre navigateur.",
             "es": "No se pudieron leer las cookies del navegador. Da «Acceso total al disco» a la app o elige otro navegador.",

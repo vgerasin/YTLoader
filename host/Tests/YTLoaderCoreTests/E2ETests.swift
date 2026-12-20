@@ -408,12 +408,18 @@ final class E2ETests: XCTestCase {
         ]
         e.q.sync {
             let it = Item(url: "https://vk.com/video-1_2", title: "x")
+            it.quality = "best"
+            it.requestedQuality = "best"
             e.items = [it]
             e.applyResolved(it, json)
-            XCTAssertEqual(it.status, .queued)
+            XCTAssertEqual(it.status, .error)
+            e.resume(it.id)
+            XCTAssertEqual(it.status, .error)
+            XCTAssertEqual(it.errorKind, "quality")
             XCTAssertEqual(it.title, "Видео с VK")
             XCTAssertEqual(it.channel, "Канал")
             XCTAssertEqual(it.quality, "1080p")
+            XCTAssertEqual(it.requestedQuality, "best")
             XCTAssertEqual(it.streams.map { $0.kind }, ["video", "audio"])
             XCTAssertEqual(it.streams[0].total, 8_000_000)
             XCTAssertEqual(it.streams[1].total, 1_600_000)

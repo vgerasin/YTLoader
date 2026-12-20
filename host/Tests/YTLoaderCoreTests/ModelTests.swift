@@ -69,6 +69,8 @@ final class ModelTests: XCTestCase {
     func testItemUIJSONShapeAndRoundTrip() throws {
         let it = Item(url: "https://rutube.ru/video/abc/", title: "Тест")
         it.status = .downloading
+        it.quality = "1080p"
+        it.requestedQuality = "best"
         it.streams = [StreamInfo(kind: "video", total: 10, done: 5, active: true, estimated: false)]
         it.speed = .nan
         it.groupId = "g1"; it.groupTitle = "Плейлист"; it.groupTotal = 3
@@ -89,6 +91,7 @@ final class ModelTests: XCTestCase {
         }())
         XCTAssertEqual(back.count, 1)
         XCTAssertEqual(back[0].title, "Тест")
+        XCTAssertEqual(back[0].requestedQuality, "best")
         XCTAssertEqual(back[0].groupId, "g1")
     }
 
